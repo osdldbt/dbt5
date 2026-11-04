@@ -52,6 +52,8 @@ private:
 
 	int m_ClientSide;
 
+	int m_iMaxRetries;
+
 	bool m_Verbose;
 
 	friend void entryWorkerThread(void *); // entry point for worker thread
@@ -98,7 +100,7 @@ private:
 
 public:
 	CBrokerageHouse(const char[], const char *, const char *, const char *,
-			const char *, const int, char *, int, bool);
+			const char *, const int, char *, int, int, bool);
 	~CBrokerageHouse();
 
 	void logErrorMessage(const string sErr, bool bScreen = true);

@@ -14,7 +14,7 @@ using namespace std;
 namespace TPCE
 {
 const int iMaxPort = 8;
-const int iMaxRetries = 10;
+const int iDefaultMaxRetries = 1000;
 // The status of a transaction the Brokerage House gave up on.  A transaction
 // that never completes is an error (TPC-E clause 6.1.1.2) and an error has a
 // negative status (clause 3.2.1.8).  EGen's own errors are -111 and lower.

@@ -373,6 +373,9 @@ General options:
                  default ${SCALE_FACTOR}
   -h HOSTNAME    database hostname, default localhost
   -l DELAY       pacing DELAY in seconds, default ${PACING_DELAY}
+  --max-retries=RETRIES
+                 number of RETRIES after a serialization failure or deadlock
+                 before giving up on a transaction, default 1000
   --mee-connections=CONNECTIONS
                  CONNECTIONS from the Market Exchange to the Brokerage House,
                  over which Trade Results and Market Feeds are delivered,
@@ -430,6 +433,7 @@ CUSTOMERS_INSTANCE=0
 CUSTOMERS_TOTAL=5000
 ITD=300
 MARKETLIST=""
+MAX_RETRIES=""
 MEE_CONNECTIONS=""
 PROFILE=0
 PROFILE_DELAY=""
@@ -501,6 +505,16 @@ while [ "${#}" -gt 0 ] ; do
 		shift
 		PACING_DELAY="$(echo "${1}" | grep -E "^[0-9]+$")"
 		validate_parameter "l" "${1}" "${PACING_DELAY}"
+		;;
+	(--max-retries)
+		shift
+		MAX_RETRIES="$(echo "${1}" | grep -E "^[0-9]+$")"
+		validate_parameter "-max-retries" "${1}" "${MAX_RETRIES}"
+		;;
+	(--max-retries=?*)
+		MAX_RETRIES="$(echo "${1#*--max-retries=}" | grep -E "^[0-9]+$")"
+		validate_parameter "-max-retries" "${1#*--max-retries=}" \
+				"${MAX_RETRIES}"
 		;;
 	(--mee-connections)
 		shift
@@ -799,10 +813,18 @@ echo
 echo "## 1. Starting Brokerage House server"
 echo
 
+# Leave the retry limit to BrokerageHouseMain's own default unless one was
+# given.
+MAXRETRIESARG=""
+if [ -n "${MAX_RETRIES}" ]; then
+	MAXRETRIESARG="-r ${MAX_RETRIES}"
+fi
+
 if [ "${CONFIGFILE}" = "" ]; then
 	eval "${EGENHOME}/bin/BrokerageHouseMain ${DB_HOSTNAME_ARG} -d ${DB_NAME} \
 			${DB_PORT_ARG} -o ${BH_OUTPUT_DIR} ${CLIENTSIDEARG} \
-			${VERBOSE_FLAG} > ${BH_OUTPUT_DIR}/bh.out 2>&1" &
+			${MAXRETRIESARG} ${VERBOSE_FLAG} \
+			> ${BH_OUTPUT_DIR}/bh.out 2>&1" &
 else
 	BROKERAGES="$(toml get "${CONFIGFILE}" . | jq -r '.brokerage | length')"
 
@@ -860,7 +882,7 @@ else
 		eval "${BROKERAGE_COMMAND} ${EGENHOME}/bin/BrokerageHouseMain \
 				${BHPORTARG} -m ${MARKET_HOSTNAME} ${MEEPORTARG} \
 				${DB_HOSTNAME_ARG} -d ${DB_NAME} ${DB_PORT_ARG} \
-				-o ${TMPDIR} > ${TMPDIR}/bh.out 2>&1" &
+				${MAXRETRIESARG} -o ${TMPDIR} > ${TMPDIR}/bh.out 2>&1" &
 	done
 	echo
 fi

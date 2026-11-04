@@ -139,6 +139,7 @@ workerThread(void *data)
 			// intentional TPC-E rollback.
 			bool bRetry;
 			int nRetries = 0;
+			const int iMaxRetries = pThrParam->pBrokerageHouse->m_iMaxRetries;
 			do {
 				bRetry = false;
 				try {
@@ -326,8 +327,9 @@ entryWorkerThread(void *data)
 CBrokerageHouse::CBrokerageHouse(const char *szHost, const char *szDBName,
 		const char *szDBPort, const char *szMEEHost, const char *szMEEPort,
 		const int iListenPort, char *outputDirectory, int iClientSide,
-		bool verbose = false)
-: m_iListenPort(iListenPort), m_ClientSide(iClientSide), m_Verbose(verbose)
+		int iMaxRetries, bool verbose = false)
+: m_iListenPort(iListenPort), m_ClientSide(iClientSide),
+  m_iMaxRetries(iMaxRetries), m_Verbose(verbose)
 {
 	strncpy(m_szHost, szHost, iMaxHostname);
 	m_szHost[iMaxHostname] = '\0';

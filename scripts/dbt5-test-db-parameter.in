@@ -37,6 +37,9 @@ General options:
                  database listening PORT number to start, stop and update
                  configuration parameter
   --dbaas        database server is a service
+  --max-retries=RETRIES
+                 number of RETRIES after a serialization failure or deadlock
+                 before giving up on a transaction in each test, default 1000
   --mee-connections=CONNECTIONS
                  CONNECTIONS from the Market Exchange to the Brokerage House
                  in each test, default 16
@@ -116,6 +119,13 @@ while [ "${#}" -gt 0 ] ; do
 		;;
 	(--dbaas)
 		RUNARGS="${RUNARGS} --dbaas"
+		;;
+	(--max-retries)
+		shift
+		RUNARGS="${RUNARGS} --max-retries=${1}"
+		;;
+	(--max-retries=?*)
+		RUNARGS="${RUNARGS} --max-retries=${1#*--max-retries=}"
 		;;
 	(--mee-connections)
 		shift

@@ -6,6 +6,8 @@ vX.Y.Z (YYYY-MM-DD)
   the response times
 - post-process: report the transactions the Brokerage House gave up on in their
   own column, and give them a status of their own instead of the rollback's
+- Brokerage House: retry a failed transaction up to 1000 times instead of 10,
+  and add -r / --max-retries command line arguments to set the limit
 
 v0.11.0 (2026-10-31)
 

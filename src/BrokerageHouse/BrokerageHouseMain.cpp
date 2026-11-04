@@ -8,6 +8,8 @@
  * 25 July 2006
  */
 
+#include <climits>
+#include <cstdlib>
 #include <unistd.h>
 
 #include "BrokerageHouse.h"
@@ -16,6 +18,7 @@
 // Establish defaults for command line option
 int iClientSide = 0;
 int iListenPort = iBrokerageHousePort;
+int iMaxRetries = iDefaultMaxRetries;
 bool verbose = false;
 
 char szHost[iMaxHostname + 1] = "";
@@ -41,6 +44,8 @@ usage()
 	printf("   -M integer  %9s  Market Exchange Emulator port\n", szMEEPort);
 	cout << "   -o string   .          Output directory" << endl;
 	cout << "   -p integer             Database port" << endl;
+	printf("   -r integer  %-9d  Maximum retries of a failed transaction\n",
+			iMaxRetries);
 	cout << "   -v                     Verbose output" << endl;
 	cout << endl;
 }
@@ -50,10 +55,12 @@ void
 parse_command_line(int argc, char *argv[])
 {
 	int ch;
+	char *end;
+	long value;
 
 	// getopt reports missing option arguments and unknown options,
 	// unlike the old hand rolled parser, which silently accepted them.
-	while ((ch = getopt(argc, argv, "1d:h:l:m:M:o:p:v")) != -1) {
+	while ((ch = getopt(argc, argv, "1d:h:l:m:M:o:p:r:v")) != -1) {
 		switch (ch) {
 		case '1':
 			iClientSide = 1;
@@ -88,6 +95,16 @@ parse_command_line(int argc, char *argv[])
 		case 'p': // Postmaster port
 			strncpy(szDBPort, optarg, iMaxPort);
 			szDBPort[iMaxPort] = '\0';
+			break;
+		case 'r': // Maximum retries of a failed transaction
+			value = strtol(optarg, &end, 10);
+			if (end == optarg || *end != '\0' || value < 0
+					|| value > INT_MAX) {
+				cerr << "Error: invalid retry limit for -r: " << optarg
+					 << endl;
+				exit(1);
+			}
+			iMaxRetries = (int) value;
 			break;
 		case 'v':
 			verbose = true;
@@ -139,8 +156,12 @@ main(int argc, char *argv[])
 		 << "  Hostname: " << szMEEHost << endl
 		 << "  Port: " << szMEEPort << endl;
 
+	cout << "Retrying a failed transaction up to " << iMaxRetries << " times"
+		 << endl;
+
 	CBrokerageHouse BrokerageHouse(szHost, szDBName, szDBPort, szMEEHost,
-			szMEEPort, iListenPort, outputDirectory, iClientSide, verbose);
+			szMEEPort, iListenPort, outputDirectory, iClientSide, iMaxRetries,
+			verbose);
 	cout << "Brokerage House opened for business, waiting for traders..."
 		 << endl;
 	try {

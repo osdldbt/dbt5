@@ -40,6 +40,8 @@ OPTIONS
 --help  This usage message.  Or **-?**.
 -h HOSTNAME  Database *hostname*, default localhost.
 -l DELAY  Pacing *delay* in seconds, default 0.
+--max-retries=RETRIES  Number of *retries* after a serialization failure or
+        deadlock before giving up on a transaction, default 1000.
 -n NAME  Database *name*, default dbt5.
 --privileged  Run test as a privileged database user.
 --profile  Profile system shortly after ramping up.
