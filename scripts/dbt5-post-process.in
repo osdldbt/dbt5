@@ -154,8 +154,11 @@ EOF
 # warning and a negative status is an error.  Status 1 is not one of the
 # clause's warnings.  EGen returns it only for Trade Order's intentional
 # rollback, which comment 2 of clause 6.1.1.2 calls valid.  The Brokerage House
-# returns it for a transaction of any type that it gave up on.
+# returns -1 for a transaction it gave up on, and returned 1 before it had a
+# status of its own, so mix files from then show it as 1 on the other
+# transactions.
 VALID="(code = 0 OR code > 1 OR (code = 1 AND txn = '6'))"
+GAVEUP="(code = -1 OR (code = 1 AND txn <> '6'))"
 
 TIME0=$(sqlite3 "${DBFILE}" "SELECT min(time) FROM mix;")
 STARTTIME=$(sqlite3 \
@@ -195,6 +198,19 @@ FROM mix
 WHERE time > ${STARTTIME}
   AND time < ${ENDTIME}
   AND code = 1
+  AND txn = '6'
+GROUP BY txn
+ORDER BY txn;
+EOF
+)"
+
+TXNDATAG="$(sqlite3 "${DBFILE}" <<- EOF
+SELECT txn
+     , count(time)
+FROM mix
+WHERE time > ${STARTTIME}
+  AND time < ${ENDTIME}
+  AND ${GAVEUP}
 GROUP BY txn
 ORDER BY txn;
 EOF
@@ -206,7 +222,7 @@ SELECT txn
 FROM mix
 WHERE time > ${STARTTIME}
   AND time < ${ENDTIME}
-  AND code < 0
+  AND code < -1
 GROUP BY txn
 ORDER BY txn;
 EOF
@@ -292,14 +308,15 @@ done
 cat << EOF
 ==================  ==========  ==========  ==========  ==========
 
-==================  ==========  ==========  ==========  ==========  ==========
-   Transaction Mix   Txn Count   Mix %tile  Rollbacks     Warnings     Invalid
-==================  ==========  ==========  ==========  ==========  ==========
+=================  =========  =========  =========  ========  ========  =======
+  Transaction Mix  Txn Count  Mix %tile  Rollbacks  Warnings  Given Up  Invalid
+=================  =========  =========  =========  ========  ========  =======
 EOF
 
 for TXN in 1 2 8 3 0 5 6 9 4 7 10; do
 	TXNLINE="$(echo "${TXNDATA}" | grep -o "^${TXN}|\S*")"
 	TXNLINER="$(echo "${TXNDATAR}" | grep -o "^${TXN}|\S*")"
+	TXNLINEG="$(echo "${TXNDATAG}" | grep -o "^${TXN}|\S*")"
 	TXNLINEI="$(echo "${TXNDATAI}" | grep -o "^${TXN}|\S*")"
 	TXNLINEW="$(echo "${TXNDATAW}" | grep -o "^${TXN}|\S*")"
 
@@ -315,6 +332,11 @@ for TXN in 1 2 8 3 0 5 6 9 4 7 10; do
 	else
 		TXNCOUNTR="$(echo "${TXNLINER}" | cut -d "|" -f 2)"
 	fi
+	if [ "${TXNLINEG}" = "" ]; then
+		TXNCOUNTG=0
+	else
+		TXNCOUNTG="$(echo "${TXNLINEG}" | cut -d "|" -f 2)"
+	fi
 	if [ "${TXNLINEI}" = "" ]; then
 		TXNCOUNTI=0
 	else
@@ -328,18 +350,18 @@ for TXN in 1 2 8 3 0 5 6 9 4 7 10; do
 
 	TXNNAME="$(txnname ${TXN})"
 	if [ "${TXN}" = "10" ]; then
-		printf "%18s  %10d  %10s  %10d  %10d  %10d\n" \
+		printf "%17s  %9d  %9s  %9d  %8d  %8d  %7d\n" \
 				"${TXNNAME}" "${TXNCOUNT}" "N/A" "${TXNCOUNTR}"  \
-				"${TXNCOUNTW}" "${TXNCOUNTI}"
+				"${TXNCOUNTW}" "${TXNCOUNTG}" "${TXNCOUNTI}"
 	else
-		printf "%18s  %10d  %10.3f  %10d  %10d  %10d\n" "${TXNNAME}" \
+		printf "%17s  %9d  %9.3f  %9d  %8d  %8d  %7d\n" "${TXNNAME}" \
 				"${TXNCOUNT}" "${TXNPER}" "${TXNCOUNTR}" \
-				"${TXNCOUNTW}" "${TXNCOUNTI}"
+				"${TXNCOUNTW}" "${TXNCOUNTG}" "${TXNCOUNTI}"
 	fi
 done
 
 cat << EOF
-==================  ==========  ==========  ==========  ==========  ==========
+=================  =========  =========  =========  ========  ========  =======
 
 ==================================================================  ==========
 Test Duration and Timings

@@ -28,6 +28,32 @@ the number of Valid Trade Results in the measurement interval divided by its
 length in seconds.  The response times, the transaction counts and the mix
 percentages also cover Valid Transactions only.
 
+The columns of the transaction mix table are:
+
+Txn Count
+    The Valid Transactions of the type, which are those with status 0, those
+    with a positive status, and Trade Order's intentional rollbacks.
+
+Mix %tile
+    The share of all Valid Transactions.
+
+Rollbacks
+    Trade Order's intentional rollbacks, which are counted in *Txn Count*.
+
+Warnings
+    The transactions with a positive status other than 1, which clause 3.2.1.8
+    calls warnings.  They are counted in *Txn Count*.
+
+Given Up
+    The transactions the Brokerage House stopped working on, after the last
+    retry of a serialization failure or deadlock, or after any other database
+    error.  They did not complete, so they are not counted in *Txn Count*, and
+    by comment 1 of clause 6.1.1.2 any of them makes the run invalid.
+
+Invalid
+    The transactions with any other negative status, which clause 3.2.1.8 says
+    would invalidate a Test Run.  They are not counted in *Txn Count*.
+
 OPTIONS
 =======
 

@@ -223,7 +223,7 @@ workerThread(void *data)
 							<< " giving up after " << iMaxRetries
 							<< " retries " << e << endl;
 						pThrParam->pBrokerageHouse->logErrorMessage(msg.str());
-						iRet = CBaseTxnErr::EXPECTED_ROLLBACK;
+						iRet = iStatusGaveUp;
 					}
 				} catch (std::string const &e) {
 					pid_t pid = syscall(SYS_gettid);
@@ -232,7 +232,7 @@ workerThread(void *data)
 						<< szTransactionName[pMessage->TxnType] << " " << e
 						<< endl;
 					pThrParam->pBrokerageHouse->logErrorMessage(msg.str());
-					iRet = CBaseTxnErr::EXPECTED_ROLLBACK;
+					iRet = iStatusGaveUp;
 				}
 			} while (bRetry);
 
@@ -855,7 +855,7 @@ CBrokerageHouse::RunTradeOrder(
 	try {
 		tradeOrder.DoTxn(pTxnInput, &toOutput);
 	} catch (const exception &e) {
-		toOutput.status = CBaseTxnErr::EXPECTED_ROLLBACK;
+		toOutput.status = iStatusGaveUp;
 	}
 
 	if (toOutput.status != CBaseTxnErr::SUCCESS

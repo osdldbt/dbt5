@@ -4,6 +4,8 @@ vX.Y.Z (YYYY-MM-DD)
   which prevents statuses -211 and -221 in that transaction
 - post-process: count only Valid Transactions in the throughput, the mix and
   the response times
+- post-process: report the transactions the Brokerage House gave up on in their
+  own column, and give them a status of their own instead of the rollback's
 
 v0.11.0 (2026-10-31)
 
