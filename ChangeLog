@@ -2,6 +2,8 @@ vX.Y.Z (YYYY-MM-DD)
 
 - pgsql: keep accounts that hold nothing in Customer Position's account list,
   which prevents statuses -211 and -221 in that transaction
+- post-process: count only Valid Transactions in the throughput, the mix and
+  the response times
 
 v0.11.0 (2026-10-31)
 

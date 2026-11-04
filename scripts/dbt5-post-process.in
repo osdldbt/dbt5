@@ -147,6 +147,16 @@ ON mix (time)
 WHERE txn = 'STOP';
 EOF
 
+# Clause 6.1.1.2 of the TPC-E specification defines a Valid Transaction as one
+# that completed, clause 6.6.8.4 computes the Measured Throughput from Valid
+# Trade-Result Transactions, and clause 6.3 computes the mix from Valid
+# Transactions.  By clause 3.2.1.8 status 0 is success, a positive status is a
+# warning and a negative status is an error.  Status 1 is not one of the
+# clause's warnings.  EGen returns it only for Trade Order's intentional
+# rollback, which comment 2 of clause 6.1.1.2 calls valid.  The Brokerage House
+# returns it for a transaction of any type that it gave up on.
+VALID="(code = 0 OR code > 1 OR (code = 1 AND txn = '6'))"
+
 TIME0=$(sqlite3 "${DBFILE}" "SELECT min(time) FROM mix;")
 STARTTIME=$(sqlite3 \
 		"${DBFILE}" "SELECT max(time) FROM mix WHERE txn = 'START';")
@@ -157,7 +167,8 @@ TXNTOTAL="$(sqlite3 "${DBFILE}" <<- EOF
 SELECT count(time)
 FROM mix
 WHERE time > ${STARTTIME}
-  AND time < ${ENDTIME};
+  AND time < ${ENDTIME}
+  AND ${VALID};
 EOF
 )"
 
@@ -171,6 +182,7 @@ SELECT txn
 FROM mix
 WHERE time > ${STARTTIME}
   AND time < ${ENDTIME}
+  AND ${VALID}
 GROUP BY txn
 ORDER BY txn;
 EOF
@@ -264,6 +276,7 @@ for TXN in 1 2 8 3 0 5 6 9 4 7 10; do
 			WHERE txn = '${TXN}'
 			  AND time > ${STARTTIME}
 			  AND time < ${ENDTIME}
+			  AND ${VALID}
 			ORDER BY response ASC
 			LIMIT 1
 			OFFSET ${TXNCOUNT} * 9 / 10;
