@@ -199,11 +199,12 @@ explain "
         SELECT ca_id
              , ca_bal
              , coalesce(sum(hs_qty * lt_price) , 0.00) AS soma
-        FROM customer_account LEFT OUTER JOIN holding_summary
-                              ON hs_ca_id = ca_id
-           , last_trade
+        FROM customer_account
+             LEFT OUTER JOIN (holding_summary
+                              JOIN last_trade
+                                ON lt_s_symb = hs_s_symb)
+                          ON hs_ca_id = ca_id
         WHERE ca_c_id = 4300003676
-          AND lt_s_symb = hs_s_symb
         GROUP BY ca_id
                , ca_bal
         ORDER BY 3 ASC

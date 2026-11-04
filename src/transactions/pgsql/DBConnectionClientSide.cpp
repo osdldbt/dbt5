@@ -225,16 +225,23 @@ CDBConnectionClientSide::execute(const TCustomerPositionFrame1Input *pIn,
 		cout << "c_email_2 = " << pOut->c_email_2 << endl;
 	}
 
+	/*
+	 * Clause 3.3.2.3's pseudo-code joins last_trade outside the outer join,
+	 * where its WHERE clause would drop an account that holds nothing, but the
+	 * clause returns every account and EGen draws acct_id_idx over all of
+	 * them.  Join it inside the outer join so that such an account stays in
+	 * the list with an asset total of 0.
+	 */
 #define CPF1Q3                                                                \
 	"SELECT ca_id\n"                                                          \
 	"    ,  ca_bal\n"                                                         \
 	"    ,  coalesce(sum(hs_qty * lt_price), 0) AS soma\n"                    \
 	"FROM customer_account\n"                                                 \
-	"     LEFT OUTER JOIN holding_summary\n"                                  \
-	"                  ON hs_ca_id = ca_id,\n"                                \
-	"     last_trade\n"                                                       \
+	"     LEFT OUTER JOIN (holding_summary\n"                                 \
+	"                      JOIN last_trade\n"                                 \
+	"                        ON lt_s_symb = hs_s_symb)\n"                     \
+	"                  ON hs_ca_id = ca_id\n"                                 \
 	"WHERE ca_c_id = $1\n"                                                    \
-	" AND lt_s_symb = hs_s_symb\n"                                            \
 	"GROUP BY ca_id, ca_bal\n"                                                \
 	"ORDER BY 3 ASC\n"                                                        \
 	"LIMIT 10"

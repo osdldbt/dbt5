@@ -93,17 +93,22 @@ BEGIN
          , c_email_2
     FROM customer
     WHERE c_id = cust_id;
-    -- Should return 1 to max_acct_len.
+    -- Should return 1 to max_acct_len.  Clause 3.3.2.3's pseudo-code joins
+    -- last_trade outside the outer join, where its WHERE clause would drop an
+    -- account that holds nothing, but the clause returns every account and
+    -- EGen draws acct_id_idx over all of them.  Join it inside the outer join
+    -- so that such an account stays in the list with an asset total of 0.
     acct_len := 0;
     FOR r IN
         SELECT ca_id
              , ca_bal
              , coalesce(sum(hs_qty * lt_price) , 0.00) AS soma
-        FROM customer_account LEFT OUTER JOIN holding_summary
-                              ON hs_ca_id = ca_id
-           , last_trade
+        FROM customer_account
+             LEFT OUTER JOIN (holding_summary
+                              JOIN last_trade
+                                ON lt_s_symb = hs_s_symb)
+                          ON hs_ca_id = ca_id
         WHERE ca_c_id = cust_id
-          AND lt_s_symb = hs_s_symb
         GROUP BY ca_id
                , ca_bal
         ORDER BY 3 ASC
