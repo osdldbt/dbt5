@@ -1,4 +1,4 @@
-vX.Y.Z (YYYY-MM-DD)
+v0.11.1 (2026-12-01)
 
 - pgsql: keep accounts that hold nothing in Customer Position's account list,
   which prevents statuses -211 and -221 in that transaction
