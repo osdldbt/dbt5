@@ -20,9 +20,17 @@ jobs:
         with:
           submodules: recursive
 
+      # The runner image installs PostgreSQL from apt.postgresql.org
+      # and then removes that repository.  Ubuntu's server development
+      # packages depend on exact versions of packages that the image
+      # already has at higher versions, so apt cannot install them.
+      # Add the repository back first, with the script that the
+      # postgresql-common package provides.
       - name: install dependencies
         run: |
           sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y cmake g++ libpq-dev make postgresql \
                   postgresql-server-dev-all shunit2
 
