@@ -336,12 +336,27 @@ CREATE TABLE watch_list (
 -- Broker Tables
 
 -- Clause 2.2.5.1
+-- Trade Result updates a row of this table.  At 5,000 customers, the smallest
+-- number the TPC-E specification allows, the 50 rows fit in one page and the
+-- planner is most likely to choose a sequential scan, which in a serializable
+-- transaction locks the entire table, so concurrent Trade Results conflict.
+-- The fill factor spreads the table across multiple pages.  This prevents the
+-- entire table from being locked when the planner uses the primary key index
+-- instead, and can reduce the chances that two transactions lock the same
+-- page.  The planner is most likely to choose the index when random_page_cost
+-- is 2 or lower.  At its default of 4 the planner is still most likely to
+-- choose the sequential scan.
+--
+-- The table has more pages at larger numbers of customers, but the reduced
+-- fill factor can still be beneficial there because each page holds fewer
+-- rows.
 CREATE TABLE broker (
     b_id IDENT_T NOT NULL,
     b_st_id VARCHAR(4) NOT NULL,
     b_name VARCHAR(49) NOT NULL,
     b_num_trades INTEGER NOT NULL,
     b_comm_total BALANCE_T NOT NULL)
+    WITH (fillfactor = 10)
     ${TS_BROKER};
 
 -- Clause 2.2.5.2
