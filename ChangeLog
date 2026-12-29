@@ -1,4 +1,4 @@
-vX.Y.Z (YYYY-MM-DD)
+v0.11.2 (2026-12-28)
 
 - pgsql: create the broker table with a fill factor of 10 to reduce
   serialization failures between concurrent Trade Results transactions
